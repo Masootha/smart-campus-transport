@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8">
+<title>Smart Campus Transport Optimizer</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<style>
+
+body{
+font-family:Segoe UI;
+margin:0;
+background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+color:white;
+}
+
+header{
+text-align:center;
+padding:20px;
+}
+
+.container{
+width:92%;
+margin:auto;
+}
+
+.card{
+background:rgba(255,255,255,0.08);
+border-radius:15px;
+padding:20px;
+margin:25px 0;
+backdrop-filter:blur(10px);
+}
+
+#map{
+height:450px;
+border-radius:10px;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+}
+
+th,td{
+padding:10px;
+text-align:center;
+border-bottom:1px solid rgba(255,255,255,0.2);
+}
+
+th{
+background:rgba(255,255,255,0.15);
+}
+
+.metric{
+display:flex;
+flex-wrap:wrap;
+justify-content:space-around;
+}
+
+.metric div{
+background:rgba(255,255,255,0.1);
+padding:15px;
+border-radius:10px;
+width:160px;
+text-align:center;
+margin:10px;
+}
+
+.high{color:#ff4d4d;font-weight:bold;}
+.medium{color:#ffcc00;font-weight:bold;}
+.low{color:#66ff99;font-weight:bold;}
+
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>嚶 Smart Campus Transport Optimizer</h1>
+<p>Efficient Scheduling 窶｢ Route Optimization 窶｢ Real-time Analytics</p>
+</header>
+
+<div class="container">
+
+<div class="card">
+<h2>Optimized Bus Route Map</h2>
+<div id="map"></div>
+</div>
+
+<div class="card">
+<h2>Optimized Bus Timetable</h2>
+
+<table id="busTable">
+
+<thead>
+<tr>
+<th>Bus</th>
+<th>Route</th>
+<th>Departure</th>
+<th>Arrival</th>
+<th>Speed</th>
+<th>Distance</th>
+<th>Students</th>
+<th>Occupancy</th>
+<th>Delay</th>
+</tr>
+</thead>
+
+<tbody></tbody>
+
+</table>
+</div>
+
+<div class="card">
+<h2>Transport Performance Analytics</h2>
+<canvas id="chart"></canvas>
+</div>
+
+<div class="card">
+
+<h2>AI Student Demand Prediction</h2>
+
+<div id="prediction"></div>
+
+<div class="metric">
+
+<div>
+<h3 id="avgSpeed"></h3>
+<p>Average Speed</p>
+</div>
+
+<div>
+<h3 id="students"></h3>
+<p>Total Students</p>
+</div>
+
+<div>
+<h3 id="efficiency"></h3>
+<p>System Efficiency</p>
+</div>
+
+<div>
+<h3 id="delayRate"></h3>
+<p>Delay Rate</p>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+/* ------------------ BUS DATA ------------------ */
+
+const buses=[
+
+{bus:1,route:"Dana",departure:"7:30",arrival:"8:40",speed:35,distance:45,students:52},
+{bus:2,route:"Idaikal",departure:"7:35",arrival:"8:30",speed:32,distance:40,students:44},
+{bus:3,route:"Suthamalli",departure:"7:40",arrival:"8:25",speed:36,distance:38,students:39},
+{bus:6,route:"Uthumalai",departure:"7:50",arrival:"8:45",speed:31,distance:46,students:47},
+{bus:7,route:"Surandai",departure:"7:30",arrival:"8:35",speed:33,distance:42,students:41},
+{bus:8,route:"Senkottai",departure:"7:20",arrival:"8:50",speed:38,distance:50,students:55},
+{bus:10,route:"Maela Ariyappapuram",departure:"7:40",arrival:"8:35",speed:34,distance:39,students:43},
+{bus:11,route:"Tirunelveli New Bus Stand",departure:"7:25",arrival:"8:15",speed:37,distance:42,students:51},
+{bus:13,route:"Arunachalapatty",departure:"7:35",arrival:"8:40",speed:32,distance:36,students:38},
+{bus:14,route:"Reddiyarpatti",departure:"7:30",arrival:"8:35",speed:35,distance:43,students:47},
+{bus:15,route:"Pottalpudhur",departure:"7:40",arrival:"8:50",speed:30,distance:48,students:50},
+{bus:16,route:"S V Karai",departure:"7:55",arrival:"8:40",speed:34,distance:33,students:34},
+{bus:17,route:"Tirunelveli KTC Nagar",departure:"7:25",arrival:"8:20",speed:36,distance:41,students:46},
+{bus:18,route:"Thiraviya Nagar",departure:"7:35",arrival:"8:55",speed:29,distance:52,students:53}
+
+]
+
+const capacity=60
+
+/* ------------------ TABLE ------------------ */
+
+const table=document.querySelector("#busTable tbody")
+
+function updateTable(){
+
+table.innerHTML=""
+
+buses.forEach(bus=>{
+
+const occ=Math.round((bus.students/capacity)*100)
+
+let color="low"
+
+if(occ>85) color="high"
+else if(occ>60) color="medium"
+
+const delay=bus.speed<30?"Yes":"No"
+
+table.innerHTML+=`
+
+<tr>
+
+<td>${bus.bus}</td>
+<td>${bus.route}</td>
+<td>${bus.departure}</td>
+<td>${bus.arrival}</td>
+<td>${bus.speed.toFixed(1)} km/h</td>
+<td>${bus.distance} km</td>
+<td>${bus.students}</td>
+<td class="${color}">${occ}%</td>
+<td>${delay}</td>
+
+</tr>
+`
+
+})
+
+}
+
+/* ------------------ DEMAND PREDICTION ------------------ */
+
+function predictDemand(){
+
+const h=new Date().getHours()
+
+let demand
+
+if(h>=8 && h<=10)
+demand="櫨 High Demand (Morning Rush)"
+
+else if(h>=12 && h<=14)
+demand="笞｡ Medium Demand"
+
+else
+demand="泙 Low Demand"
+
+document.getElementById("prediction").innerText=demand
+
+}
+
+/* ------------------ METRICS ------------------ */
+
+function updateMetrics(){
+
+const avgSpeed=Math.round(buses.reduce((a,b)=>a+b.speed,0)/buses.length)
+
+const totalStudents=buses.reduce((a,b)=>a+b.students,0)
+
+const efficiency=Math.round((avgSpeed/40)*100)
+
+const delays=buses.filter(b=>b.speed<30).length
+
+const delayRate=Math.round((delays/buses.length)*100)
+
+document.getElementById("avgSpeed").innerText=avgSpeed+" km/h"
+
+document.getElementById("students").innerText=totalStudents
+
+document.getElementById("efficiency").innerText=efficiency+"%"
+
+document.getElementById("delayRate").innerText=delayRate+"%"
+
+}
+
+/* ------------------ CHART ------------------ */
+
+const ctx=document.getElementById("chart")
+
+const chart=new Chart(ctx,{
+
+type:"line",
+
+data:{
+labels:buses.map(b=>"Bus "+b.bus),
+
+datasets:[
+
+{
+label:"Speed",
+data:buses.map(b=>b.speed),
+borderWidth:3,
+tension:0.4
+},
+
+{
+label:"Students",
+data:buses.map(b=>b.students),
+borderWidth:3,
+tension:0.4
+},
+
+{
+label:"Distance",
+data:buses.map(b=>b.distance),
+borderWidth:3,
+tension:0.4
+}
+
+]
+},
+
+options:{
+plugins:{
+legend:{labels:{color:"white"}}
+},
+scales:{
+x:{ticks:{color:"white"}},
+y:{ticks:{color:"white"}}
+}
+}
+
+})
+
+/* ------------------ MAP ------------------ */
+
+const map=L.map('map').setView([8.7139,77.7567],11)
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map)
+
+const markers=[]
+
+buses.forEach(bus=>{
+
+const pos=[8.71+Math.random()*0.05,77.75+Math.random()*0.05]
+
+const marker=L.marker(pos).addTo(map)
+
+.bindPopup("Bus "+bus.bus+" - "+bus.route)
+
+markers.push(marker)
+
+})
+
+/* ------------------ REALTIME SIMULATION ------------------ */
+
+function simulateData(){
+
+buses.forEach((bus,i)=>{
+
+bus.speed=Math.max(25,Math.min(40,bus.speed+(Math.random()*4-2)))
+
+bus.students=Math.max(20,Math.min(60,bus.students+Math.floor(Math.random()*5-2)))
+
+/* move buses on map */
+
+let pos=markers[i].getLatLng()
+
+pos.lat+= (Math.random()*0.002-0.001)
+pos.lng+= (Math.random()*0.002-0.001)
+
+markers[i].setLatLng(pos)
+
+})
+
+chart.data.datasets[0].data=buses.map(b=>b.speed)
+chart.data.datasets[1].data=buses.map(b=>b.students)
+
+chart.update()
+
+updateTable()
+updateMetrics()
+predictDemand()
+
+}
+
+/* run every 5 seconds */
+
+setInterval(simulateData,5000)
+
+/* initial load */
+
+updateTable()
+updateMetrics()
+predictDemand()
+
+</script>
+
+</body>
+</html>
